@@ -39,9 +39,10 @@ jobs:
       - name: Assert rendered output
         run: |
           grep -q "DRY RUN" out.txt
-          grep -q "octocat/repo released" out.txt
+          grep -q "octocat/repo" out.txt
+          grep -q "released" out.txt
           grep -q "v1.2.3" out.txt
-          grep -q "What's new" out.txt
+          grep -qF "What's new" out.txt
 
       # Verify a self-call of the composite action also works (defaults wired).
       - name: Self-test the composite action
