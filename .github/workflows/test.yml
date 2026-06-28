@@ -1,0 +1,57 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint post.sh
+        run: shellcheck scripts/post.sh
+
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Exercise the script end-to-end without any secrets or network calls.
+      - name: Dry-run render (deterministic, no post)
+        env:
+          CLICKUP_TOKEN: pk_fake
+          WORKSPACE_ID: "123"
+          CHANNEL_ID: chan_abc
+          VERSION: v1.2.3
+          RELEASE_NAME: Test Release
+          RELEASE_NOTES: |
+            ## What's new
+            - feat: a thing with "quotes" and `backticks`
+            - fix: another thing
+          RELEASE_URL: https://github.com/octocat/repo/releases/tag/v1.2.3
+          REPOSITORY: octocat/repo
+          CONTENT_FORMAT: text/md
+          DRY_RUN: "true"
+          FAIL_ON_ERROR: "true"
+        run: bash scripts/post.sh | tee out.txt
+
+      - name: Assert rendered output
+        run: |
+          grep -q "DRY RUN" out.txt
+          grep -q "octocat/repo released" out.txt
+          grep -q "v1.2.3" out.txt
+          grep -q "What's new" out.txt
+
+      # Verify a self-call of the composite action also works (defaults wired).
+      - name: Self-test the composite action
+        uses: ./
+        with:
+          clickup_token: pk_fake
+          workspace_id: "123"
+          channel_id: chan_abc
+          version: v0.0.0-test
+          release_notes: hello from the action self-test
+          release_url: https://example.com
+          repository: octocat/repo
+          dry_run: "true"

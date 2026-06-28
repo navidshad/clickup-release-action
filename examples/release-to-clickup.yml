@@ -1,0 +1,29 @@
+# Copy this into `.github/workflows/release-to-clickup.yml` in your repo.
+# Posts a ClickUp Chat message whenever a GitHub Release is published.
+#
+# Requires:
+#   secret   CLICKUP_TOKEN         (pk_... ClickUp API token)
+#   variable CLICKUP_WORKSPACE_ID
+#   variable CLICKUP_CHANNEL_ID
+name: Announce release in ClickUp
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: navidshad/clickup-release-action@v1
+        with:
+          clickup_token: ${{ secrets.CLICKUP_TOKEN }}
+          workspace_id:  ${{ vars.CLICKUP_WORKSPACE_ID }}
+          channel_id:    ${{ vars.CLICKUP_CHANNEL_ID }}
+          # Optional overrides:
+          # content_format: text/md
+          # fail_on_error: false
+          # message_template: |
+          #   📦 {repo} {version} is out!
+          #   {notes}
+          #   {url}

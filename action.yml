@@ -1,0 +1,85 @@
+name: Post Release to ClickUp
+description: Post a GitHub Release's notes into a ClickUp Chat channel (ClickUp Chat v3 API).
+author: navidshad
+branding:
+  icon: message-circle
+  color: purple
+
+inputs:
+  clickup_token:
+    description: ClickUp API token (personal `pk_...` token). Sent as the Authorization header.
+    required: true
+  workspace_id:
+    description: ClickUp workspace id (path param). Not secret.
+    required: true
+  channel_id:
+    description: ClickUp Chat channel id to post into (path param). Not secret.
+    required: true
+  version:
+    description: Release tag/version. Defaults to the release that triggered the workflow.
+    required: false
+    default: ${{ github.event.release.tag_name }}
+  release_name:
+    description: Release title. Defaults to the triggering release name.
+    required: false
+    default: ${{ github.event.release.name }}
+  release_notes:
+    description: Release notes (markdown). Defaults to the triggering release body.
+    required: false
+    default: ${{ github.event.release.body }}
+  release_url:
+    description: Link back to the release. Defaults to the triggering release html_url.
+    required: false
+    default: ${{ github.event.release.html_url }}
+  repository:
+    description: owner/repo label used in the message.
+    required: false
+    default: ${{ github.repository }}
+  message_template:
+    description: >
+      Message layout. Placeholders: {version} {name} {notes} {url} {repo} {date}.
+    required: false
+    default: |
+      🚀 *{repo}* released *{version}*
+
+      {notes}
+
+      🔗 {url}
+  content_format:
+    description: ClickUp content format — `text/md` (default) or `text/plain`.
+    required: false
+    default: text/md
+  dry_run:
+    description: If `true`, render and log the payload but do not POST to ClickUp.
+    required: false
+    default: "false"
+  fail_on_error:
+    description: If `true` (default), a failed post fails the job; if `false`, it only warns.
+    required: false
+    default: "true"
+
+outputs:
+  message_id:
+    description: The id of the created ClickUp message (empty on dry-run or failure).
+    value: ${{ steps.post.outputs.message_id }}
+
+runs:
+  using: composite
+  steps:
+    - name: Post to ClickUp
+      id: post
+      shell: bash
+      env:
+        CLICKUP_TOKEN: ${{ inputs.clickup_token }}
+        WORKSPACE_ID: ${{ inputs.workspace_id }}
+        CHANNEL_ID: ${{ inputs.channel_id }}
+        VERSION: ${{ inputs.version }}
+        RELEASE_NAME: ${{ inputs.release_name }}
+        RELEASE_NOTES: ${{ inputs.release_notes }}
+        RELEASE_URL: ${{ inputs.release_url }}
+        REPOSITORY: ${{ inputs.repository }}
+        MESSAGE_TEMPLATE: ${{ inputs.message_template }}
+        CONTENT_FORMAT: ${{ inputs.content_format }}
+        DRY_RUN: ${{ inputs.dry_run }}
+        FAIL_ON_ERROR: ${{ inputs.fail_on_error }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/post.sh"
